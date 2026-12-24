@@ -1,0 +1,6 @@
+{
+  "name": "Exam Planner Agent",
+  "description": "An AI-assisted exam study planner that turns one subject syllabus and exam date into a day-by-day plan with notes, quizzes, and permission-based revision sessions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
