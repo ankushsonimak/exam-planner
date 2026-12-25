@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { AlertCircle, Loader2, Minus, Plus } from 'lucide-react';
+import { AlertCircle, Cloud, Loader2, Minus, Plus } from 'lucide-react';
 import {
   MAX_EXAM_DAYS,
   MAX_HOURS_PER_DAY,
@@ -29,6 +29,7 @@ interface SetupScreenProps {
   onSubmit: () => void;
   onRetry: () => void;
   onClearError: () => void;
+  onOpenDrive: (tab: 'syllabus' | 'backups' | 'recent') => void;
 }
 
 const DATE_CHIPS = [7, 10, 15, 30] as const;
@@ -49,6 +50,7 @@ export function SetupScreen({
   onSubmit,
   onRetry,
   onClearError,
+  onOpenDrive,
 }: SetupScreenProps) {
   const [submitted, setSubmitted] = useState(false);
   const [titleCollapsed, setTitleCollapsed] = useState(false);
@@ -273,9 +275,40 @@ export function SetupScreen({
                   {rawSyllabusLen} / {SYLLABUS_MAX_LENGTH}
                 </span>
               </div>
-              <p id="syllabus-helper" className="mt-1 text-xs" style={{ color: 'var(--ink-muted)' }}>
-                Paste only the syllabus. No marks, phone numbers or personal details.
-              </p>
+              <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+                <p id="syllabus-helper" className="text-xs" style={{ color: 'var(--ink-muted)' }}>
+                  Paste only the syllabus. No marks, phone numbers or personal details.
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={() => onOpenDrive('syllabus')}
+                    className="pressable inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold disabled:opacity-50"
+                    style={{
+                      borderColor: 'var(--accent-border)',
+                      backgroundColor: 'var(--accent-soft)',
+                      color: 'var(--accent-text)',
+                    }}
+                  >
+                    <Cloud className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Import from Drive</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={() => onOpenDrive('backups')}
+                    className="pressable inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold disabled:opacity-50"
+                    style={{
+                      borderColor: 'var(--rule-strong)',
+                      backgroundColor: 'var(--surface)',
+                      color: 'var(--ink)',
+                    }}
+                  >
+                    <span>Restore backup</span>
+                  </button>
+                </div>
+              </div>
               <textarea
                 id="syllabus-input"
                 rows={9}

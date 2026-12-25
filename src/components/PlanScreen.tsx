@@ -4,6 +4,7 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronUp,
+  Cloud,
   RotateCcw,
   Search,
   X,
@@ -32,6 +33,7 @@ interface PlanScreenProps {
   onStudyTopic: (topicId: string) => void;
   onRetakeTopic: (topicId: string) => void;
   onRequestStartOver: () => void;
+  onOpenDrive: () => void;
 }
 
 const FILTER_OPTIONS: Array<SegmentedOption<PlanFilter>> = [
@@ -48,6 +50,7 @@ export function PlanScreen({
   onStudyTopic,
   onRetakeTopic,
   onRequestStartOver,
+  onOpenDrive,
 }: PlanScreenProps) {
   const today = getLocalToday();
   const [filter, setFilter] = useState<PlanFilter>('All');
@@ -188,19 +191,34 @@ export function PlanScreen({
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={onRequestStartOver}
-            className="pressable inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 self-start whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold"
-            style={{
-              borderColor: 'var(--rule)',
-              backgroundColor: 'var(--surface)',
-              color: 'var(--ink)',
-            }}
-          >
-            <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            <span>Start over</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 self-start">
+            <button
+              type="button"
+              onClick={onOpenDrive}
+              className="pressable inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold"
+              style={{
+                borderColor: 'var(--accent-border)',
+                backgroundColor: 'var(--accent-soft)',
+                color: 'var(--accent-text)',
+              }}
+            >
+              <Cloud className="h-4 w-4" aria-hidden="true" />
+              <span>Google Drive</span>
+            </button>
+            <button
+              type="button"
+              onClick={onRequestStartOver}
+              className="pressable inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold"
+              style={{
+                borderColor: 'var(--rule)',
+                backgroundColor: 'var(--surface)',
+                color: 'var(--ink)',
+              }}
+            >
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              <span>Start over</span>
+            </button>
+          </div>
         </div>
 
         {/* Progress card */}

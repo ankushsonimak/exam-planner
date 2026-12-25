@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { User } from 'firebase/auth';
 import type {
   DemoProgress,
   Plan,
@@ -35,6 +36,13 @@ import { Footer } from './components/Footer';
 import { ToastStack } from './components/Toast';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { PrivacySheet } from './components/PrivacySheet';
+import { GoogleDriveSheet, type DriveTab } from './components/GoogleDriveSheet';
+import {
+  clearDriveAccessToken,
+  googleDriveSignIn,
+  googleDriveSignOut,
+  initDriveAuth,
+} from './lib/driveAuth';
 import { SetupScreen } from './components/SetupScreen';
 import { PlanScreen } from './components/PlanScreen';
 import { TopicScreen } from './components/TopicScreen';
@@ -72,7 +80,17 @@ export default function App() {
   // In-page dialogs & toasts
   const [confirmStartOverOpen, setConfirmStartOverOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [driveOpen, setDriveOpen] = useState(false);
+  const [driveInitialTab, setDriveInitialTab] = useState<DriveTab>('syllabus');
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  // Google Drive auth state (token cached strictly in memory)
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const [needsAuth, setNeedsAuth] = useState(true);
+  const [driveUser, setDriveUser] = useState<User | null>(null);
+  const [driveToken, setDriveToken] = useState<string | null>(null);
+  const [isSigningIn, setIsSigningIn] = useState(false);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
 
   // In-flight guards to prevent double submissions
   const parseInFlightRef = useRef(false);
@@ -92,6 +110,25 @@ export default function App() {
   useEffect(() => {
     savePersistedState({ version: 1, plan, demo });
   }, [plan, demo]);
+
+  // Listen to Firebase Auth state for Google Drive (clears token on sign-out)
+  useEffect(() => {
+    const unsubscribe = initDriveAuth(
+      (signedInUser, accessToken) => {
+        setDriveUser(signedInUser);
+        setDriveToken(accessToken);
+        setNeedsAuth(false);
+        setIsCheckingAuth(false);
+      },
+      () => {
+        setDriveUser(null);
+        setDriveToken(null);
+        setNeedsAuth(true);
+        setIsCheckingAuth(false);
+      }
+    );
+    return unsubscribe;
+  }, []);
 
   // Focus new screen heading on screen changes (not initial load)
   useEffect(() => {
@@ -361,6 +398,71 @@ export default function App() {
     showToast('Plan deleted.', 'info');
   };
 
+  const openDrive = (tab: DriveTab) => {
+    setDriveInitialTab(tab);
+    setDriveOpen(true);
+  };
+
+  const handleDriveSignIn = async () => {
+    setIsSigningIn(true);
+    setAuthNotice(null);
+    try {
+      const result = await googleDriveSignIn();
+      setDriveUser(result.user);
+      setDriveToken(result.accessToken);
+      setNeedsAuth(false);
+      showToast('Connected to Google Drive.', 'success');
+    } catch {
+      setAuthNotice('Sign-in was cancelled or blocked. Please allow pop-ups and try again.');
+    } finally {
+      setIsSigningIn(false);
+    }
+  };
+
+  const handleDriveSignOut = async () => {
+    await googleDriveSignOut();
+    setDriveUser(null);
+    setDriveToken(null);
+    setNeedsAuth(true);
+    setAuthNotice(null);
+    showToast('Signed out of Google Drive.', 'info');
+  };
+
+  const handleDriveSessionExpired = (message: string) => {
+    clearDriveAccessToken();
+    setDriveToken(null);
+    setNeedsAuth(true);
+    setAuthNotice(message);
+  };
+
+  const handleImportSyllabusFromDrive = (data: {
+    subject: string;
+    syllabus: string;
+    fileName: string;
+    truncated: boolean;
+  }) => {
+    if (!subject.trim() && data.subject) {
+      setSubject(data.subject);
+    }
+    setSyllabus(data.syllabus);
+    setParseError(null);
+    setScreen('setup');
+    showToast(
+      data.truncated
+        ? `Imported "${data.fileName}" (trimmed to 8,000 characters).`
+        : `Imported "${data.fileName}" into Setup.`,
+      'success'
+    );
+  };
+
+  const handleRestorePlanFromDrive = (restored: Plan, fileName: string) => {
+    setPlan(restored);
+    setActiveTopicId(null);
+    setDemo((prev) => ({ ...prev, madePlan: true }));
+    setScreen('plan');
+    showToast(`Restored "${fileName}".`, 'success');
+  };
+
   const activeTopic =
     plan && activeTopicId
       ? plan.topics.find((t) => t.id === activeTopicId) ?? null
@@ -397,6 +499,7 @@ export default function App() {
             onSubmit={handleMakePlan}
             onRetry={handleMakePlan}
             onClearError={() => setParseError(null)}
+            onOpenDrive={openDrive}
           />
         )}
 
@@ -407,6 +510,7 @@ export default function App() {
             onStudyTopic={(id) => openTopic(id, false)}
             onRetakeTopic={(id) => openTopic(id, true)}
             onRequestStartOver={() => setConfirmStartOverOpen(true)}
+            onOpenDrive={() => openDrive('backups')}
           />
         )}
 
@@ -449,6 +553,26 @@ export default function App() {
         hasPlan={Boolean(plan)}
         onClose={() => setPrivacyOpen(false)}
         onRequestDeletePlan={() => setConfirmStartOverOpen(true)}
+      />
+
+      <GoogleDriveSheet
+        open={driveOpen}
+        initialTab={driveInitialTab}
+        isCheckingAuth={isCheckingAuth}
+        needsAuth={needsAuth}
+        isSigningIn={isSigningIn}
+        authNotice={authNotice}
+        user={driveUser}
+        token={driveToken}
+        plan={plan}
+        demo={demo}
+        onClose={() => setDriveOpen(false)}
+        onSignIn={() => void handleDriveSignIn()}
+        onSignOut={() => void handleDriveSignOut()}
+        onSessionExpired={handleDriveSessionExpired}
+        onImportSyllabus={handleImportSyllabusFromDrive}
+        onRestorePlan={handleRestorePlanFromDrive}
+        onNotify={showToast}
       />
 
       <ConfirmDialog

@@ -99,9 +99,16 @@ export function PrivacySheet({
             </section>
 
             <section className="p-4" style={{ borderColor: 'var(--rule)' }}>
-              <h3 className="text-sm font-semibold">No accounts or tracking</h3>
+              <h3 className="text-sm font-semibold">Optional Google Drive access</h3>
               <p className="mt-1 text-sm leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
-                This app has no login, no ads, no analytics, no cookies for tracking, and loads no third-party fonts or scripts. AI output and syllabus text are rendered strictly as plain text.
+                You can optionally sign in with Google to import syllabus documents, back up or restore study plans, and export notes directly to your Google Drive. Your Google access token stays only in memory while the tab is open and is never written to local storage. Overwriting or deleting a file in Drive always asks for your confirmation first.
+              </p>
+            </section>
+
+            <section className="p-4" style={{ borderColor: 'var(--rule)' }}>
+              <h3 className="text-sm font-semibold">No ads or tracking</h3>
+              <p className="mt-1 text-sm leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
+                This app has no ads, no analytics, no tracking cookies, and loads no external fonts. AI output, syllabus text, and Drive file names are rendered strictly as plain text.
               </p>
             </section>
 
